@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e0f11">
+<link rel="apple-touch-icon" href="m_logo_180.png">
+<link rel="icon" type="image/png" href="m_logo_180.png">
+<title>Hybrid Train</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #0e0f11;
+  --surface: #161719;
+  --surface2: #1e2024;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0ede8;
+  --muted: #7a7870;
+  --accent: #c8f050;
+  --cardio: #50c8f0;
+  --rest: #7a7870;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; font-weight: 300; display: flex; flex-direction: column; }
+
+/* HEADER */
+header {
+  flex-shrink: 0;
+  padding: calc(var(--safe-top) + 14px) 16px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.logo { font-family: 'Barlow Condensed', sans-serif; font-size: 1.6rem; font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1; }
+.logo span { color: var(--accent); }
+
+/* MENU BUTTON */
+.menu-wrap { position: relative; }
+.menu-btn {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  width: 40px; height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.menu-btn:active { opacity: 0.7; }
+
+.dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 190px;
+  z-index: 200;
+  display: none;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.dropdown.open { display: block; animation: fadeDown 0.15s ease; }
+@keyframes fadeDown { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.dropdown-item:last-child { border-bottom: none; }
+.dropdown-item:active { background: var(--surface); }
+.dropdown-item .di-icon { font-size: 1.1rem; width: 22px; text-align: center; flex-shrink: 0; }
+.dropdown-item .di-label { font-weight: 400; }
+.dropdown-item .di-sub { font-size: 0.72rem; color: var(--muted); margin-top: 1px; }
+
+/* DAY NAV */
+.day-nav { flex-shrink: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 10px 12px 0; }
+.day-pill { cursor: pointer; padding: 8px 2px 6px; border: 1px solid var(--border); background: var(--surface); text-align: center; border-radius: 6px; transition: border-color 0.15s; user-select: none; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.day-pill:active { opacity: 0.65; }
+.day-pill.active { border-color: var(--accent); }
+.day-pill.active .pill-dot { background: var(--accent); }
+.day-pill.type-cardio.active { border-color: var(--cardio); }
+.day-pill.type-cardio.active .pill-dot { background: var(--cardio); }
+.day-pill.type-rest.active { border-color: var(--rest); }
+.day-pill.type-rest.active .pill-dot { background: var(--rest); }
+.pill-name { font-family: 'Barlow Condensed', sans-serif; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 2px; }
+.pill-label { font-family: 'Barlow Condensed', sans-serif; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text); display: block; line-height: 1.15; }
+.pill-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--border2); margin-top: 4px; transition: background 0.15s; }
+
+/* SCROLL AREA */
+.scroll-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 16px 14px calc(var(--safe-bottom) + 16px); }
+.day-content { display: none; }
+.day-content.visible { display: block; animation: fadeUp 0.25s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* CONTENT HEADER */
+.content-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.content-header h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 2.4rem; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; line-height: 0.95; }
+.content-header h2 .hl { color: var(--accent); }
+.content-header h2 .hl-blue { color: var(--cardio); }
+.content-header h2 .hl-gray { color: var(--muted); }
+.meta-block { text-align: right; flex-shrink: 0; }
+.meta-duration { font-family: 'Barlow Condensed', sans-serif; font-size: 1.8rem; font-weight: 700; line-height: 1; color: var(--accent); }
+.meta-duration.blue { color: var(--cardio); }
+.meta-duration.gray { color: var(--muted); }
+.meta-lbl { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: block; margin-top: 1px; }
+.meta-note { font-size: 0.75rem; color: var(--muted); margin-top: 5px; line-height: 1.4; max-width: 140px; text-align: right; }
+
+/* SECTIONS */
+.section { margin-bottom: 16px; }
+.section-title { font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* EXERCISE ROWS */
+.exercise-list { display: flex; flex-direction: column; gap: 1px; }
+.ex-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; background: var(--surface); min-height: 52px; }
+.ex-row:first-child { border-radius: 6px 6px 0 0; }
+.ex-row:last-child { border-radius: 0 0 6px 6px; }
+.ex-row:only-child { border-radius: 6px; }
+.ex-row:active { background: var(--surface2); }
+.ex-name { font-size: 0.9rem; color: var(--text); line-height: 1.3; }
+.ex-detail { font-family: 'Barlow Condensed', sans-serif; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.04em; color: var(--accent); white-space: nowrap; flex-shrink: 0; }
+.ex-detail.blue { color: var(--cardio); }
+.ex-detail.gray { color: var(--muted); }
+
+/* TIP */
+.tip { margin-top: 16px; padding: 13px 14px; border-left: 2px solid var(--accent); background: rgba(200,240,80,0.04); font-size: 0.82rem; color: var(--muted); line-height: 1.6; border-radius: 0 6px 6px 0; }
+.tip.blue { border-color: var(--cardio); background: rgba(80,200,240,0.04); }
+.tip.gray { border-color: var(--rest); background: rgba(122,120,112,0.04); }
+.tip strong { color: var(--text); font-weight: 500; }
+
+/* REST CARDS */
+.rest-grid { display: flex; flex-direction: column; gap: 1px; }
+.rest-card { background: var(--surface); padding: 14px; display: flex; align-items: center; gap: 14px; min-height: 64px; }
+.rest-card:first-child { border-radius: 6px 6px 0 0; }
+.rest-card:last-child { border-radius: 0 0 6px 6px; }
+.rest-icon { font-size: 1.4rem; width: 36px; text-align: center; flex-shrink: 0; }
+.rest-text-title { font-size: 0.9rem; font-weight: 500; color: var(--text); }
+.rest-text-desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+
+/* STAT CHIPS */
+.stats-row { display: flex; gap: 6px; margin-top: 20px; flex-wrap: wrap; }
+.stat-chip { font-size: 0.7rem; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 5px 10px; white-space: nowrap; }
+.stat-chip span { color: var(--accent); font-weight: 500; }
+
+/* SET CHECKBOXES */
+.sets-row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.set-box { width: 36px; height: 36px; border-radius: 6px; border: 1px solid var(--border2); background: var(--bg); display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 700; color: var(--muted); transition: all 0.15s; user-select: none; flex-shrink: 0; }
+.set-box:active { transform: scale(0.92); }
+.set-box.done { background: var(--accent); border-color: var(--accent); color: #0e0f11; }
+.set-box.done.cardio { background: var(--cardio); border-color: var(--cardio); }
+.sets-label { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 10px; margin-bottom: 4px; display: block; }
+
+/* REST TIMER OVERLAY */
+.timer-overlay { position: fixed; bottom: 0; left: 0; right: 0; background: #0e0f11; border-top: 1px solid var(--border2); padding: 16px 20px calc(var(--safe-bottom) + 16px); display: flex; align-items: center; gap: 16px; z-index: 100; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.timer-overlay.visible { transform: translateY(0); }
+.timer-ring-wrap { flex-shrink: 0; position: relative; width: 56px; height: 56px; }
+.timer-ring-wrap svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+.timer-ring-bg { fill: none; stroke: var(--surface2); stroke-width: 3; }
+.timer-ring-progress { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 0.25s linear; }
+.timer-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Barlow Condensed', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--text); line-height: 1; }
+.timer-info { flex: 1; }
+.timer-title { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.timer-exercise { font-size: 0.9rem; font-weight: 500; color: var(--text); line-height: 1.3; }
+.timer-next { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+.timer-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.timer-btn { font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 12px; border-radius: 6px; cursor: pointer; border: 1px solid var(--border2); background: transparent; color: var(--muted); min-height: 40px; }
+.timer-btn.skip { background: var(--accent); color: #0e0f11; border-color: var(--accent); }
+
+/* PROGRESS BAR */
+.progress-bar-wrap { height: 2px; background: var(--border); margin-bottom: 16px; border-radius: 1px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: var(--accent); border-radius: 1px; transition: width 0.3s ease; }
+.progress-bar-fill.blue { background: var(--cardio); }
+
+/* EXERCISE CARD */
+.ex-card { background: var(--surface); margin-bottom: 1px; padding: 14px; }
+.ex-card:first-child { border-radius: 6px 6px 0 0; }
+.ex-card:last-child { border-radius: 0 0 6px 6px; margin-bottom: 0; }
+.ex-card:only-child { border-radius: 6px; }
+.ex-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ex-card-num { font-family: 'Barlow Condensed', sans-serif; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+.ex-card-name { font-size: 0.95rem; font-weight: 500; color: var(--text); line-height: 1.3; }
+.ex-card-alt { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+.ex-card-stats { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.stat-pill { display: flex; flex-direction: column; align-items: center; background: var(--surface2); border-radius: 6px; padding: 5px 8px; min-width: 44px; }
+.stat-pill-val { font-family: 'Barlow Condensed', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.stat-pill-val.blue { color: var(--cardio); }
+.stat-pill-lbl { font-size: 0.58rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+.ex-focus { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.focus-tag { font-size: 0.72rem; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 3px 7px; line-height: 1.3; }
+
+/* CORE SECTION */
+.core-section { margin-top: 20px; }
+.core-header { font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.core-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── MODAL BASE ── */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; display: none; align-items: flex-end; justify-content: center; }
+.modal-backdrop.open { display: flex; animation: backdropIn 0.2s ease; }
+@keyframes backdropIn { from { opacity:0; } to { opacity:1; } }
+
+.modal { background: var(--surface); border-radius: 16px 16px 0 0; width: 100%; max-height: 90vh; display: flex; flex-direction: column; padding-bottom: calc(var(--safe-bottom) + 16px); animation: slideUp 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+
+.modal-header { padding: 20px 20px 0; display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.modal-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1.4rem; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; }
+.modal-close { background: var(--surface2); border: none; color: var(--muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+
+.modal-scroll { flex: 1; overflow-y: auto; padding: 0 20px 20px; }
+
+/* LOG MODAL */
+.log-day-selector { display: flex; gap: 6px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
+.log-day-btn { font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 7px 12px; border: 1px solid var(--border2); background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer; white-space: nowrap; min-height: 36px; flex-shrink: 0; }
+.log-day-btn.active { background: var(--accent); color: #0e0f11; border-color: var(--accent); }
+
+.log-entry-form { display: flex; flex-direction: column; gap: 12px; }
+.log-field-label { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; display: block; }
+.log-input { width: 100%; background: var(--bg); border: 1px solid var(--border2); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 0.9rem; padding: 10px 12px; border-radius: 8px; outline: none; }
+.log-input:focus { border-color: var(--accent); }
+.log-textarea { resize: none; min-height: 80px; }
+
+.log-exercises-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.log-ex-row { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; }
+.log-ex-row input { background: transparent; border: none; color: var(--text); font-family: 'Barlow', sans-serif; font-size: 0.85rem; outline: none; }
+.log-ex-name { flex: 1; min-width: 0; }
+.log-ex-num { width: 44px; text-align: center; color: var(--muted); font-size: 0.82rem; }
+.log-ex-num::placeholder { color: var(--muted); }
+.log-ex-sep { color: var(--border2); font-size: 0.8rem; flex-shrink: 0; }
+.log-ex-remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 2px 4px; flex-shrink: 0; }
+
+.btn-add-ex { background: transparent; border: 1px dashed var(--border2); color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 0.82rem; padding: 10px; border-radius: 8px; cursor: pointer; width: 100%; text-align: center; }
+.btn-add-ex:active { background: var(--surface2); }
+
+.btn-primary { font-family: 'Barlow Condensed', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 14px; border-radius: 10px; cursor: pointer; border: none; background: var(--accent); color: #0e0f11; width: 100%; margin-top: 16px; min-height: 48px; }
+.btn-primary:active { opacity: 0.8; }
+.btn-secondary { font-family: 'Barlow Condensed', sans-serif; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 12px; border-radius: 10px; cursor: pointer; border: 1px solid var(--border2); background: transparent; color: var(--muted); width: 100%; margin-top: 8px; min-height: 44px; }
+.btn-secondary:active { background: var(--surface2); }
+.btn-danger { border-color: #f05050; color: #f05050; }
+
+/* LOG HISTORY */
+.log-history-entry { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+.log-history-day { font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.log-history-date { font-size: 0.72rem; color: var(--muted); margin-bottom: 10px; }
+.log-history-ex { font-size: 0.82rem; color: var(--text); line-height: 1.8; }
+.log-history-notes { font-size: 0.8rem; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); line-height: 1.5; }
+.log-empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 40px 0; line-height: 1.6; }
+
+/* NOTES MODAL */
+.note-day-label { font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+
+/* STANDALONE TIMER MODAL */
+.standalone-timer { display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 24px; }
+.st-ring-wrap { position: relative; width: 160px; height: 160px; }
+.st-ring-wrap svg { position: absolute; top:0; left:0; transform: rotate(-90deg); }
+.st-ring-bg { fill: none; stroke: var(--surface2); stroke-width: 6; }
+.st-ring-progress { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.25s linear; }
+.st-center { position: absolute; top:50%; left:50%; transform: translate(-50%,-50%); text-align: center; }
+.st-time { font-family: 'Barlow Condensed', sans-serif; font-size: 2.8rem; font-weight: 800; color: var(--text); line-height: 1; }
+.st-label { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+
+.st-presets { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.st-preset { font-family: 'Barlow Condensed', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 14px; border: 1px solid var(--border2); background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer; min-height: 38px; }
+.st-preset:active { background: var(--surface2); }
+.st-preset.active-preset { border-color: var(--accent); color: var(--accent); }
+
+.st-custom { display: flex; align-items: center; gap: 8px; }
+.st-custom input { width: 70px; background: var(--bg); border: 1px solid var(--border2); color: var(--text); font-family: 'Barlow Condensed', sans-serif; font-size: 1.1rem; font-weight: 700; padding: 8px 10px; border-radius: 8px; outline: none; text-align: center; }
+.st-custom input:focus { border-color: var(--accent); }
+.st-custom-lbl { font-size: 0.75rem; color: var(--muted); }
+
+.st-controls { display: flex; gap: 10px; }
+.st-btn { font-family: 'Barlow Condensed', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 12px 24px; border-radius: 10px; cursor: pointer; min-height: 46px; border: 1px solid var(--border2); background: transparent; color: var(--muted); }
+.st-btn.go { background: var(--accent); color: #0e0f11; border-color: var(--accent); }
+.st-btn.go:active, .st-btn:active { opacity: 0.8; }
+
+/* ── PLAN EDITOR ── */
+.plan-day-list { display: flex; flex-direction: column; gap: 2px; }
+.plan-day-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.plan-day-row:active { background: var(--surface2); }
+.plan-day-name { font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); width: 36px; flex-shrink: 0; }
+.plan-day-label { font-size: 0.9rem; font-weight: 500; color: var(--text); flex: 1; }
+.plan-day-meta { font-size: 0.72rem; color: var(--muted); }
+.plan-day-arrow { color: var(--muted); font-size: 0.8rem; flex-shrink: 0; }
+.session-type-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 20px; }
+.session-type-btn { padding: 14px 10px; border: 1px solid var(--border2); background: var(--bg); border-radius: 8px; cursor: pointer; text-align: left; }
+.session-type-btn:active { background: var(--surface2); }
+.session-type-btn.selected { border-color: var(--accent); background: rgba(200,240,80,0.06); }
+.session-type-btn.selected.cardio-sel { border-color: var(--cardio); background: rgba(80,200,240,0.06); }
+.session-type-btn.selected.rest-sel { border-color: var(--rest); background: rgba(122,120,112,0.06); }
+.stype-name { font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; color: var(--text); display: block; margin-bottom: 2px; }
+.stype-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
+.editor-ex-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.editor-ex-card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.editor-ex-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.editor-ex-num { font-family: 'Barlow Condensed', sans-serif; font-size: 0.65rem; font-weight: 700; color: var(--muted); text-transform: uppercase; width: 20px; flex-shrink: 0; }
+.editor-ex-name-input { flex: 1; background: transparent; border: none; border-bottom: 1px solid var(--border2); color: var(--text); font-family: 'Barlow', sans-serif; font-size: 0.9rem; padding: 4px 0; outline: none; min-width: 0; }
+.editor-ex-name-input:focus { border-bottom-color: var(--accent); }
+.editor-ex-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.editor-ex-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px 6px; font-size: 0.85rem; border-radius: 4px; }
+.editor-ex-btn:active { background: var(--surface2); }
+.editor-ex-btn.del { color: #f05050; }
+.editor-ex-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.editor-stat-group { display: flex; flex-direction: column; gap: 2px; }
+.editor-stat-lbl { font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.editor-stat-input { background: var(--surface); border: 1px solid var(--border2); color: var(--text); font-family: 'Barlow Condensed', sans-serif; font-size: 0.9rem; font-weight: 700; padding: 6px 8px; border-radius: 6px; outline: none; width: 100%; }
+.editor-stat-input:focus { border-color: var(--accent); }
+.btn-add-editor-ex { background: transparent; border: 1px dashed var(--border2); color: var(--muted); font-family: 'Barlow', sans-serif; font-size: 0.82rem; padding: 10px; border-radius: 8px; cursor: pointer; width: 100%; text-align: center; margin-bottom: 16px; }
+.btn-add-editor-ex:active { background: var(--surface2); }
+.editor-back-btn { background: none; border: none; color: var(--muted); font-family: 'Barlow Condensed', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; padding: 4px 0; display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
+.editor-back-btn:active { opacity: 0.6; }
+.editor-section-title { font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
+.editor-section-title::after { content:''; flex:1; height:1px; background: var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Hybrid<span>Train</span></div>
+  <div class="menu-wrap">
+    <button class="menu-btn" onclick="toggleMenu()" id="menuBtn">⋯</button>
+    <div class="dropdown" id="dropdown">
+      <div class="dropdown-item" onclick="openModal('logModal'); closeMenu()">
+        <span class="di-icon">📋</span>
+        <div><div class="di-label">Log Workout</div><div class="di-sub">Track sets, reps & weight</div></div>
+      </div>
+      <div class="dropdown-item" onclick="openModal('notesModal'); closeMenu()">
+        <span class="di-icon">📝</span>
+        <div><div class="di-label">Notes</div><div class="di-sub">Quick note for today</div></div>
+      </div>
+      <div class="dropdown-item" onclick="openModal('timerModal'); closeMenu()">
+        <span class="di-icon">⏱</span>
+        <div><div class="di-label">Timer</div><div class="di-sub">Standalone rest timer</div></div>
+      </div>
+      <div class="dropdown-item" onclick="openModal('editPlanModal'); closeMenu()">
+        <span class="di-icon">✏️</span>
+        <div><div class="di-label">Edit Plan</div><div class="di-sub">Customize days & exercises</div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="day-nav" id="dayNav"></nav>
+
+<div class="scroll-area">
+  <main id="mainContent"></main>
+</div>
+
+<!-- REST TIMER OVERLAY -->
+<div class="timer-overlay" id="timerOverlay">
+  <div class="timer-ring-wrap">
+    <svg width="56" height="56" viewBox="0 0 56 56">
+      <circle class="timer-ring-bg" cx="28" cy="28" r="24"/>
+      <circle class="timer-ring-progress" id="timerRing" cx="28" cy="28" r="24" stroke-dasharray="150.8" stroke-dashoffset="0"/>
+    </svg>
+    <div class="timer-center" id="timerDisplay">—</div>
+  </div>
+  <div class="timer-info">
+    <div class="timer-title">Rest timer</div>
+    <div class="timer-exercise" id="timerExName">—</div>
+    <div class="timer-next" id="timerNextUp"></div>
+  </div>
+  <div class="timer-actions">
+    <button class="timer-btn" onclick="cancelTimer()">Cancel</button>
+    <button class="timer-btn skip" onclick="skipTimer()">Skip</button>
+  </div>
+</div>
+
+<!-- LOG MODAL -->
+<div class="modal-backdrop" id="logModal" onclick="backdropClose(event,'logModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Log Workout</div>
+      <button class="modal-close" onclick="closeModal('logModal')">✕</button>
+    </div>
+    <div class="modal-scroll">
+      <div id="logView">
+        <!-- tabs: Log / History -->
+        <div style="display:flex;gap:6px;margin-bottom:16px;">
+          <button class="log-day-btn active" id="tabLog" onclick="switchLogTab('log')">Log</button>
+          <button class="log-day-btn" id="tabHistory" onclick="switchLogTab('history')">History</button>
+        </div>
+        <div id="logFormPanel">
+          <div class="log-day-selector" id="logDaySelector"></div>
+          <div class="log-entry-form">
+            <div>
+              <span class="log-field-label">Exercises</span>
+              <div class="log-exercises-list" id="logExList"></div>
+              <button class="btn-add-ex" onclick="addLogExRow()">+ Add exercise</button>
+            </div>
+            <div>
+              <span class="log-field-label">Notes</span>
+              <textarea class="log-input log-textarea" id="logNotes" placeholder="How did it feel? Any PRs?"></textarea>
+            </div>
+            <button class="btn-primary" onclick="saveLog()">Save Workout</button>
+          </div>
+        </div>
+        <div id="logHistoryPanel" style="display:none;">
+          <div id="logHistoryContent"></div>
+          <button class="btn-secondary" onclick="exportLog()">Export as CSV</button>
+          <button class="btn-secondary btn-danger" onclick="confirmClearLog()">Clear All Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTES MODAL -->
+<div class="modal-backdrop" id="notesModal" onclick="backdropClose(event,'notesModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Notes</div>
+      <button class="modal-close" onclick="closeModal('notesModal')">✕</button>
+    </div>
+    <div class="modal-scroll">
+      <div class="note-day-label" id="noteDayLabel"></div>
+      <textarea class="log-input log-textarea" id="noteText" placeholder="Quick note for today…" style="min-height:140px;"></textarea>
+      <button class="btn-primary" onclick="saveNote()">Save Note</button>
+    </div>
+  </div>
+</div>
+
+<!-- STANDALONE TIMER MODAL -->
+<div class="modal-backdrop" id="timerModal" onclick="backdropClose(event,'timerModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Timer</div>
+      <button class="modal-close" onclick="closeModal('timerModal')">✕</button>
+    </div>
+    <div class="modal-scroll">
+      <div class="standalone-timer">
+        <div class="st-ring-wrap">
+          <svg width="160" height="160" viewBox="0 0 160 160">
+            <circle class="st-ring-bg" cx="80" cy="80" r="70"/>
+            <circle class="st-ring-progress" id="stRing" cx="80" cy="80" r="70" stroke-dasharray="439.8" stroke-dashoffset="0"/>
+          </svg>
+          <div class="st-center">
+            <div class="st-time" id="stDisplay">—</div>
+            <div class="st-label" id="stLabel">ready</div>
+          </div>
+        </div>
+        <div class="st-presets">
+          <button class="st-preset" onclick="stSetPreset(30)">30s</button>
+          <button class="st-preset" onclick="stSetPreset(45)">45s</button>
+          <button class="st-preset" onclick="stSetPreset(60)">60s</button>
+          <button class="st-preset" onclick="stSetPreset(90)">90s</button>
+          <button class="st-preset" onclick="stSetPreset(120)">2 min</button>
+          <button class="st-preset" onclick="stSetPreset(180)">3 min</button>
+        </div>
+        <div class="st-custom">
+          <input type="number" id="stCustomInput" placeholder="—" min="1" max="3600" oninput="stSetCustom(this.value)">
+          <span class="st-custom-lbl">seconds</span>
+        </div>
+        <div class="st-controls">
+          <button class="st-btn" onclick="stReset()">Reset</button>
+          <button class="st-btn go" id="stGoBtn" onclick="stToggle()">Start</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PLAN MODAL -->
+<div class="modal-backdrop" id="editPlanModal" onclick="backdropClose(event,'editPlanModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="editPlanTitle">Edit Plan</div>
+      <button class="modal-close" onclick="closeModal('editPlanModal')">✕</button>
+    </div>
+    <div class="modal-scroll" id="editPlanScroll">
+      <!-- content injected by JS -->
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ───────────────────────────────────────────────
+const coreFinisher = [
+  { name: 'Cable Crunch', sets: '3', reps: '12–15', rest: '45 s', focus: ['Round through the spine', 'Hips stay still'] },
+  { name: 'Hanging Leg Raises', sets: '3', reps: '8–12', rest: '45 s', focus: ['No swinging', 'Control the descent'] },
+];
+
+const days = [
+  {
+    id:'mon', name:'Mon', label:'Mon', type:'cardio',
+    title:['Bike','Ride'], duration:'45–60',
+    meta:'Moderate effort · Keep HR in Zone 2',
+    optional: true,
+    monData: {
+      bike: {
+        type:'cardio',
+        title:['Bike','Ride'], duration:'45–60', meta:'Moderate effort · Keep HR in Zone 2',
+        tip:'Monday\'s ride primes the week without fatiguing anything needed for Tuesday\'s push. <strong>Stay in Zone 2</strong> — activation, not a workout.',
+        sections:[
+          {title:'Session structure', exercises:[
+            {name:'Easy spin warm-up', detail:'10 min · Z1'},
+            {name:'Steady ride', detail:'30–40 min · Z2'},
+            {name:'Cool-down spin', detail:'5 min easy'},
+          ]},
+          {title:'Zone 2 guide', exercises:[
+            {name:'HR target', detail:'60–70% max HR'},
+            {name:'Talk test', detail:'Full sentences'},
+            {name:'Effort feel', detail:'4–5 / 10'},
+          ]},
+        ]
+      },
+      gym: {
+        type:'strength',
+        title:['Pull','Gym Day'], duration:'60–75', meta:'Back, biceps, rear delts · Mon pull opener',
+        tip:'<strong>Start the week with a pull.</strong> Back and biceps Monday, push Tuesday — classic PPL split. Drive elbows down on every pull, not your hands.',
+        core: true,
+        exercises:[
+          {num:'01', name:'Pull Ups', alt:'or Lat Pulldown', sets:'4–5', reps:'4–6', rest:'2 min', focus:['Drive elbows down','Full stretch at top','No momentum']},
+          {num:'02', name:'Chest Supported Row', alt:'or Barbell Row', sets:'4', reps:'6–8', rest:'90 s', focus:['Neutral spine','Strong scapular squeeze']},
+          {num:'03', name:'Seated Cable Row', alt:'or Machine Row', sets:'3', reps:'8–10', rest:'90 s', focus:['Control the eccentric','Don\'t turn into a biceps curl']},
+          {num:'04', name:'Face Pulls', alt:'or Rear Delt Flys', sets:'3', reps:'12–15', rest:'60 s', focus:['Elbows high','External rotation at finish']},
+          {num:'05', name:'Shrugs', alt:'or Farmer Carries (30–40 s)', sets:'3', reps:'12–20', rest:'60 s', focus:['Pause at top','No rolling shoulders']},
+          {num:'06', name:'EZ Bar Curl', alt:'or Dumbbell Curl', sets:'3', reps:'8–12', rest:'60 s', focus:['Full stretch','Controlled tempo']},
+        ]
+      }
+    }
+  },
+  {
+    id:'tue', name:'Tue', label:'Push', type:'strength',
+    title:['Push','Strength Focus'], duration:'60–75',
+    meta:'6 exercises + core · Chest, shoulders, triceps',
+    tip:'<strong>Compounds first</strong> while CNS is fresh — 4–5×4–6 on the big lifts. Isolation work is controlled, no momentum.',
+    core: true,
+    exercises:[
+      {num:'01', name:'Flat Bench Press', alt:'Primary upper body strength lift', sets:'4–5', reps:'4–6', rest:'2 min', focus:['Strong setup','Controlled descent','Explosive press','Chest leads']},
+      {num:'02', name:'Incline Bench Press', alt:'Upper chest strength and width', sets:'3–4', reps:'6–8', rest:'90 s', focus:['Low incline','Deep stretch','Controlled press']},
+      {num:'03', name:'Overhead Press', alt:'or Machine Shoulder Press', sets:'3–4', reps:'5–6', rest:'90 s', focus:['Core braced','No leg drive','Smooth bar path']},
+      {num:'04', name:'Chest Isolation', alt:'Pec deck or cable fly', sets:'3', reps:'12–15', rest:'60 s', focus:['Slow stretch','1 s squeeze at top']},
+      {num:'05', name:'Lateral Raises', alt:'Shoulder width and balance', sets:'3', reps:'12–15', rest:'45–60 s', focus:['Light weight','Controlled tempo','No swinging']},
+      {num:'06', name:'Triceps Compound', alt:'Overhead cable extension or dips', sets:'3', reps:'8–12', rest:'60 s', focus:['Full stretch','Stable elbows','Strong lockout']},
+    ]
+  },
+  {
+    id:'wed', name:'Wed', label:'5K', type:'cardio',
+    title:['5K','Run'], duration:'25–40',
+    meta:'Easy to moderate pace · Focus on time-on-feet',
+    tip:'Sandwiched between push and legs — <strong>keep the pace honest, not a race effort</strong>. This shouldn\'t blunt Thursday\'s leg session.',
+    sections:[
+      {title:'Session structure', exercises:[
+        {name:'Dynamic warm-up', detail:'5 min · Leg swings, high knees'},
+        {name:'5K run', detail:'Easy to moderate pace'},
+        {name:'Cool-down walk', detail:'3–5 min'},
+        {name:'Static stretch', detail:'5 min'},
+      ]},
+      {title:'Pace guide', exercises:[
+        {name:'Effort feel', detail:'5–6 / 10'},
+        {name:'Talk test', detail:'Short sentences OK'},
+        {name:'Goal', detail:'Consistent pace, not fast'},
+      ]},
+    ]
+  },
+  {
+    id:'thu', name:'Thu', label:'Legs', type:'strength',
+    title:['Legs','Strength Focus'], duration:'60–70',
+    meta:'5 exercises + core · Squat, hinge, unilateral',
+    tip:'<strong>Legs after a rest day — take advantage.</strong> CNS is fresh from Wednesday\'s easy run. Hit the squats and hinges hard before the isolation work.',
+    core: true,
+    exercises:[
+      {num:'01', name:'Back Squat', alt:'Primary quad strength', sets:'4–5', reps:'4–6', rest:'2 min', focus:['Brace hard','Full depth','Drive knees out','Chest up']},
+      {num:'02', name:'Romanian Deadlift', alt:'Posterior chain strength', sets:'4', reps:'5–8', rest:'2 min', focus:['Hip hinge','Hamstring stretch','Neutral spine','Don\'t rush eccentric']},
+      {num:'03', name:'Bulgarian Split Squat', alt:'Unilateral quad and glute', sets:'3', reps:'8–10 ea.', rest:'90 s', focus:['Front foot loaded','Upright torso','Control the descent']},
+      {num:'04', name:'Leg Curl Machine', alt:'Hamstring isolation', sets:'3', reps:'10–15', rest:'60–90 s', focus:['Full range of motion','Strong squeeze','No momentum']},
+      {num:'05', name:'Standing Calf Raises', alt:'', sets:'4', reps:'12–20', rest:'45–60 s', focus:['Full stretch at bottom','Pause at top']},
+    ]
+  },
+  {
+    id:'fri', name:'Fri', label:'Pull', type:'strength',
+    title:['Pull','Accessory'], duration:'50–60',
+    meta:'5 exercises + core · Back, biceps, rear delts',
+    tip:'<strong>Second pull of the week — keep volume honest.</strong> Monday was your heavy day; Friday is about quality and feel. No ego, full range of motion.',
+    core: true,
+    exercises:[
+      {num:'01', name:'Weighted Pull Ups', alt:'or Lat Pulldown — heavier than Mon', sets:'4', reps:'5–8', rest:'90 s', focus:['Full dead hang start','Drive elbows down','Control descent']},
+      {num:'02', name:'Single Arm Dumbbell Row', alt:'Unilateral back builder', sets:'3', reps:'8–10 ea.', rest:'60 s', focus:['Chest on bench','Long pull','Squeeze at top']},
+      {num:'03', name:'Cable Face Pulls', alt:'Rear delt and rotator health', sets:'3', reps:'15–20', rest:'45 s', focus:['Elbows high','Pause at face','External rotation']},
+      {num:'04', name:'Hammer Curls', alt:'or Incline Dumbbell Curl', sets:'3', reps:'10–12', rest:'45–60 s', focus:['Neutral grip','Full stretch','No swinging']},
+      {num:'05', name:'Farmer Carries', alt:'or Plate Pinch Holds', sets:'3', reps:'30–40 s', rest:'60 s', focus:['Tall posture','Tight grip','Smooth walk']},
+    ]
+  },
+  {
+    id:'sat', name:'Sat', label:'?', type:'optional',
+    title:['Cardio','or Rest'], duration:'0–60', meta:'Optional · Listen to your body',
+    optional: true,
+    satData: {
+      ride: {
+        title:['Easy','Bike Ride'], duration:'30–45', meta:'Low impact · Legs still loaded from Friday',
+        sections:[{title:'Session structure', exercises:[{name:'Easy spin', detail:'30–45 min · Z1–2'},{name:'Keep it mellow', detail:'No hard efforts'}]}],
+        tip:'<strong>Best choice after Friday legs.</strong> Easy cycling flushes the legs without adding stress. Keep HR under 65% max.'
+      },
+      run: {
+        title:['Easy','Run'], duration:'20–30', meta:'Only if legs feel good',
+        sections:[{title:'Session structure', exercises:[{name:'Easy jog only', detail:'20–30 min · Z1–2'},{name:'Stop if legs are heavy', detail:'Rest is the better call'}]}],
+        tip:'<strong>Only run if legs genuinely feel good.</strong> An easy bike is safer here — save quality run efforts for Wednesday.'
+      },
+      rest: {
+        title:['Full','Rest'], duration:'—', meta:'Best if legs are sore',
+        sections:[{title:'Recovery', exercises:[{name:'Foam roll', detail:'Quads, hamstrings, glutes'},{name:'Easy walk', detail:'10–20 min optional'},{name:'Stretch', detail:'Hips, ankles, thoracic'}]}],
+        tip:'<strong>Rest is the smart call</strong> if legs are sore from Friday. Sunday is full rest — two easy days sets up a strong week ahead.'
+      }
+    }
+  },
+  {
+    id:'sun', name:'Sun', label:'Rest', type:'rest',
+    title:['Full','Rest'], duration:'—', meta:'Recovery · Light walk or stretching only',
+    rest: true,
+    restCards:[
+      {icon:'😴', title:'Sleep', desc:'Prioritise sleep Fri–Sun to absorb the week\'s load'},
+      {icon:'🚶', title:'Light walk', desc:'10–20 min easy walk if you want to move'},
+      {icon:'🧘', title:'Stretching', desc:'Hips, thoracic spine, calves — nothing intense'},
+    ],
+    tip:'<strong>Pull → Push → Run → Legs → Pull is a solid weekly load.</strong> Full rest Sunday means you start Monday properly recovered — bike or pull, you\'re ready.'
+  },
+];
+
+// ── STATE ──────────────────────────────────────────────
+let activeDay = 'mon';
+let satMode = 'ride';
+let monMode = 'bike';
+let checkedSets = {};
+
+// ── TIMER STATE ────────────────────────────────────────
+let timerInterval = null;
+let timerTotal = 0;
+let timerEndTime = 0;
+const CIRCUMFERENCE = 150.8;
+
+function parseRestSeconds(restStr) {
+  if (!restStr) return 90;
+  const s = restStr.toLowerCase();
+  if (s.includes('2 min')) return 120;
+  if (s.includes('90')) return 90;
+  if (s.includes('60–90') || s.includes('60-90')) return 75;
+  if (s.includes('45–60') || s.includes('45-60')) return 52;
+  if (s.includes('60')) return 60;
+  if (s.includes('45')) return 45;
+  return 90;
+}
+
+function startTimer(seconds, exName, nextName) {
+  clearInterval(timerInterval);
+  timerTotal = seconds;
+  timerEndTime = Date.now() + seconds * 1000;
+  document.getElementById('timerExName').textContent = exName;
+  document.getElementById('timerNextUp').textContent = nextName ? '↓ ' + nextName + ' next' : '';
+  document.getElementById('timerOverlay').classList.add('visible');
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    updateTimerDisplay();
+    if (Math.ceil((timerEndTime - Date.now()) / 1000) <= 0) finishTimer();
+  }, 250);
+}
+
+function updateTimerDisplay() {
+  const remaining = Math.max(0, Math.ceil((timerEndTime - Date.now()) / 1000));
+  const m = Math.floor(remaining / 60), s = remaining % 60;
+  document.getElementById('timerDisplay').textContent = m > 0 ? `${m}:${String(s).padStart(2,'0')}` : `${remaining}s`;
+  const pct = timerTotal > 0 ? remaining / timerTotal : 0;
+  document.getElementById('timerRing').style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+}
+
+function finishTimer() {
+  clearInterval(timerInterval); timerInterval = null;
+  if ('vibrate' in navigator) navigator.vibrate([100,50,100]);
+  document.getElementById('timerOverlay').classList.remove('visible');
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && timerInterval) {
+    updateTimerDisplay();
+    if (Math.ceil((timerEndTime - Date.now()) / 1000) <= 0) finishTimer();
+  }
+});
+
+function cancelTimer() { finishTimer(); }
+function skipTimer() { finishTimer(); }
+
+// ── SET CHECKBOXES ─────────────────────────────────────
+function toggleSet(dayId, exIdx, setIdx, totalSets, restSecs, exName, nextExName) {
+  const key = `${dayId}-${exIdx}-${setIdx}`;
+  if (checkedSets[key]) {
+    delete checkedSets[key];
+    clearInterval(timerInterval);
+    document.getElementById('timerOverlay').classList.remove('visible');
+  } else {
+    checkedSets[key] = true;
+    const isLastSet = setIdx === totalSets - 1;
+    const secs = isLastSet ? Math.round(restSecs * 0.5) : restSecs;
+    startTimer(secs, exName + (isLastSet ? ' (last set)' : ` · Set ${setIdx + 1}`), isLastSet ? nextExName : '');
+  }
+  rerenderSets(dayId, exIdx);
+}
+
+function rerenderSets(dayId, exIdx) {
+  const el = document.querySelector(`[data-sets-key="${dayId}-${exIdx}"]`);
+  if (!el) return;
+  el.innerHTML = renderSetsHTML(dayId, exIdx, parseInt(el.dataset.total), parseInt(el.dataset.rest), el.dataset.exname, el.dataset.nextname, el.dataset.cardio === 'true');
+}
+
+function renderSetsHTML(dayId, exIdx, total, restSecs, exName, nextName, isCardio) {
+  let html = '';
+  for (let i = 0; i < total; i++) {
+    const done = !!checkedSets[`${dayId}-${exIdx}-${i}`];
+    const cc = isCardio ? ' cardio' : '';
+    html += `<div class="set-box${done ? ' done'+cc : ''}" onclick="toggleSet('${dayId}',${exIdx},${i},${total},${restSecs},'${exName.replace(/'/g,"\\'")}','${nextName.replace(/'/g,"\\'")}')">
+      ${done ? '✓' : i + 1}</div>`;
+  }
+  return html;
+}
+
+function maxSets(setsStr) {
+  const m = setsStr.match(/(\d+)/g); return m ? parseInt(m[m.length-1]) : 3;
+}
+
+// ── RENDER HELPERS ─────────────────────────────────────
+function ac(type) { return type==='cardio'||type==='optional'?'blue':type==='rest'?'gray':''; }
+function hl(type) { return type==='cardio'||type==='optional'?'hl-blue':type==='rest'?'hl-gray':'hl'; }
+
+function completedCount(dayId, exercises) {
+  if (!exercises) return { done:0, total:0 };
+  let done=0, total=0;
+  exercises.forEach((e,i) => {
+    const n = maxSets(e.sets); total += n;
+    for (let s=0; s<n; s++) if (checkedSets[`${dayId}-${i}-${s}`]) done++;
+  });
+  return { done, total };
+}
+
+function renderCoreFinisher(dayId, mainExCount) {
+  const offset = mainExCount; // core set keys start after main exercises
+  return `<div class="core-section">
+    <div class="core-header">Core Finisher</div>
+    <div class="exercise-list">${coreFinisher.map((e, i) => {
+      const exIdx = offset + i;
+      const total = maxSets(e.sets);
+      const restSecs = parseRestSeconds(e.rest);
+      const nextName = i < coreFinisher.length - 1 ? coreFinisher[i+1].name : '';
+      return `<div class="ex-card">
+        <div class="ex-card-header">
+          <div class="ex-card-left">
+            <div class="ex-card-num">Core ${i+1}</div>
+            <div class="ex-card-name">${e.name}</div>
+          </div>
+          <div class="ex-card-stats">
+            <div class="stat-pill"><span class="stat-pill-val">${e.sets}</span><span class="stat-pill-lbl">sets</span></div>
+            <div class="stat-pill"><span class="stat-pill-val">${e.reps}</span><span class="stat-pill-lbl">reps</span></div>
+            <div class="stat-pill"><span class="stat-pill-val gray">${e.rest}</span><span class="stat-pill-lbl">rest</span></div>
+          </div>
+        </div>
+        <div class="ex-focus">${e.focus.map(f=>`<span class="focus-tag">${f}</span>`).join('')}</div>
+        <span class="sets-label">Tap to log set · timer auto-starts</span>
+        <div class="sets-row" data-sets-key="${dayId}-${exIdx}" data-total="${total}" data-rest="${restSecs}" data-exname="${e.name}" data-nextname="${nextName}" data-cardio="false">
+          ${renderSetsHTML(dayId, exIdx, total, restSecs, e.name, nextName, false)}
+        </div>
+      </div>`;
+    }).join('')}</div>
+  </div>`;
+}
+
+function renderExercises(d, a) {
+  if (d.exercises) {
+    const isCardio = a === 'blue';
+    return `<div class="exercise-list">${d.exercises.map((e, exIdx) => {
+      const total = maxSets(e.sets);
+      const restSecs = parseRestSeconds(e.rest);
+      const nextName = exIdx < d.exercises.length - 1 ? d.exercises[exIdx+1].name : '';
+      return `<div class="ex-card">
+        <div class="ex-card-header">
+          <div class="ex-card-left">
+            <div class="ex-card-num">Exercise ${e.num}</div>
+            <div class="ex-card-name">${e.name}</div>
+            ${e.alt ? `<div class="ex-card-alt">${e.alt}</div>` : ''}
+          </div>
+          <div class="ex-card-stats">
+            <div class="stat-pill"><span class="stat-pill-val ${a}">${e.sets}</span><span class="stat-pill-lbl">sets</span></div>
+            <div class="stat-pill"><span class="stat-pill-val ${a}">${e.reps}</span><span class="stat-pill-lbl">reps</span></div>
+            <div class="stat-pill"><span class="stat-pill-val gray">${e.rest}</span><span class="stat-pill-lbl">rest</span></div>
+          </div>
+        </div>
+        <div class="ex-focus">${e.focus.map(f=>`<span class="focus-tag">${f}</span>`).join('')}</div>
+        <span class="sets-label">Tap to log set · timer auto-starts</span>
+        <div class="sets-row" data-sets-key="${d.id}-${exIdx}" data-total="${total}" data-rest="${restSecs}" data-exname="${e.name}" data-nextname="${nextName}" data-cardio="${isCardio}">
+          ${renderSetsHTML(d.id, exIdx, total, restSecs, e.name, nextName, isCardio)}
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+  return d.sections.map(s=>`
+    <div class="section">
+      <div class="section-title">${s.title}</div>
+      <div class="exercise-list">${s.exercises.map(e=>`
+        <div class="ex-row">
+          <span class="ex-name">${e.name}</span>
+          <span class="ex-detail ${a}">${e.detail}</span>
+        </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function btnStyle(active, color) {
+  return `font-family:'Barlow Condensed',sans-serif;font-size:0.78rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:7px 12px;border:1px solid ${active?color:'var(--border2)'};background:${active?color:'transparent'};color:${active?'#0e0f11':'var(--muted)'};border-radius:4px;cursor:pointer;min-height:36px;`;
+}
+
+function renderNav() {
+  document.getElementById('dayNav').innerHTML = days.map(d=>{
+    let pillType = d.type==='optional'?'cardio':d.type;
+    let pillLabel = d.label;
+    if (d.monData) {
+      const md = d.monData[monMode];
+      pillType = md.type==='cardio'?'cardio':'strength';
+      pillLabel = monMode==='bike'?'Bike':'Pull';
+    }
+    return `<div class="day-pill type-${pillType}${d.id===activeDay?' active':''}" onclick="setDay('${d.id}')">
+      <span class="pill-name">${d.name}</span>
+      <span class="pill-label">${pillLabel}</span>
+      <div class="pill-dot"></div>
+    </div>`;
+  }).join('');
+}
+
+function renderMain() {
+  const d = days.find(x=>x.id===activeDay)||days[0];
+  // For monData, derive accent from the active sub-mode type
+  const effectiveType = d.monData ? d.monData[monMode].type : d.type;
+  let a = ac(effectiveType), h = hl(effectiveType);
+  let title = d.title, duration = d.duration, meta = d.meta, tip = d.tip;
+  let body = '', exercises = null;
+
+  if (d.rest) {
+    body = `<div class="rest-grid">${d.restCards.map(c=>`
+      <div class="rest-card">
+        <div class="rest-icon">${c.icon}</div>
+        <div><div class="rest-text-title">${c.title}</div><div class="rest-text-desc">${c.desc}</div></div>
+      </div>`).join('')}</div>`;
+  } else if (d.monData) {
+    const md = d.monData[monMode];
+    title = md.title; duration = md.duration; meta = md.meta; tip = md.tip;
+    const monAccent = md.type === 'cardio' ? 'var(--cardio)' : 'var(--accent)';
+    const toggle = `<div style="display:flex;gap:6px;margin-bottom:16px;align-items:center;flex-wrap:wrap;">
+      <span style="font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-right:2px;">Today</span>
+      <button onclick="setMonMode('bike')" style="${btnStyle(monMode==='bike','var(--cardio)')}">Bike</button>
+      <button onclick="setMonMode('gym')" style="${btnStyle(monMode==='gym','var(--accent)')}">Pull</button>
+    </div>`;
+    body = toggle + renderExercises(md, a);
+    if (md.core) body += renderCoreFinisher(d.id, md.exercises.length);
+  } else if (d.satData) {
+    const sd = d.satData[satMode];
+    title = sd.title; duration = sd.duration; meta = sd.meta; tip = sd.tip;
+    const toggle = `<div style="display:flex;gap:6px;margin-bottom:16px;align-items:center;flex-wrap:wrap;">
+      <span style="font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-right:2px;">Today</span>
+      <button onclick="setSatMode('ride')" style="${btnStyle(satMode==='ride','var(--cardio)')}">Bike</button>
+      <button onclick="setSatMode('run')" style="${btnStyle(satMode==='run','var(--cardio)')}">Run</button>
+      <button onclick="setSatMode('rest')" style="${btnStyle(satMode==='rest','var(--rest)')}">Rest</button>
+    </div>`;
+    body = toggle + renderExercises(sd, a);
+  } else {
+    exercises = d.exercises || null;
+    body = renderExercises(d, a);
+    if (d.core) body += renderCoreFinisher(d.id, d.exercises.length);
+  }
+
+  let progressHTML = '';
+  if (exercises) {
+    const { done, total } = completedCount(d.id, exercises);
+    const pct = total > 0 ? (done/total)*100 : 0;
+    progressHTML = `<div class="progress-bar-wrap"><div class="progress-bar-fill${a==='blue'?' blue':''}" style="width:${pct}%"></div></div>`;
+  }
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="day-content visible">
+      <div class="content-header">
+        <h2><span class="${h}">${title[0]}</span><br>${title[1]}</h2>
+        <div class="meta-block">
+          <div class="meta-duration ${a}">${duration}</div>
+          <span class="meta-lbl">minutes</span>
+          <div class="meta-note">${meta}</div>
+        </div>
+      </div>
+      ${progressHTML}
+      ${body}
+      <div class="tip ${a}">${tip}</div>
+      <div class="stats-row">
+        <div class="stat-chip">Protein <span>1.6–2.2 g/kg</span></div>
+        <div class="stat-chip">Sleep <span>7–9 hrs</span></div>
+        <div class="stat-chip">Deload <span>every 6–8 wks</span></div>
+      </div>
+    </div>`;
+}
+
+// ── MENU ───────────────────────────────────────────────
+function toggleMenu() {
+  document.getElementById('dropdown').classList.toggle('open');
+}
+function closeMenu() {
+  document.getElementById('dropdown').classList.remove('open');
+}
+document.addEventListener('click', e => {
+  if (!document.getElementById('menuBtn').contains(e.target) && !document.getElementById('dropdown').contains(e.target)) {
+    closeMenu();
+  }
+});
+
+// ── MODALS ─────────────────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'logModal') initLogModal();
+  if (id === 'notesModal') initNotesModal();
+  if (id === 'timerModal') initStandaloneTimer();
+  if (id === 'editPlanModal') initEditPlanModal();
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function backdropClose(e, id) {
+  if (e.target === document.getElementById(id)) closeModal(id);
+}
+
+// ── WORKOUT LOG ────────────────────────────────────────
+const DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAY_IDS   = ['mon','tue','wed','thu','fri','sat','sun'];
+let logActiveDay = 'mon';
+let logExCount = 1;
+
+function initLogModal() {
+  // day selector
+  const sel = document.getElementById('logDaySelector');
+  sel.innerHTML = DAY_NAMES.map((n,i) => `
+    <button class="log-day-btn${DAY_IDS[i]===logActiveDay?' active':''}" onclick="setLogDay('${DAY_IDS[i]}')">${n}</button>
+  `).join('');
+  renderLogExList();
+  // restore notes
+  const saved = getSavedNote(logActiveDay);
+  document.getElementById('logNotes').value = saved || '';
+  switchLogTab('log');
+}
+
+function setLogDay(id) {
+  logActiveDay = id;
+  document.querySelectorAll('#logDaySelector .log-day-btn').forEach((b,i) => {
+    b.classList.toggle('active', DAY_IDS[i] === id);
+  });
+  renderLogExList();
+  document.getElementById('logNotes').value = '';
+}
+
+function renderLogExList() {
+  const list = document.getElementById('logExList');
+  if (logExCount < 1) logExCount = 1;
+  let html = '';
+  for (let i = 0; i < logExCount; i++) {
+    html += `<div class="log-ex-row">
+      <input class="log-ex-name" type="text" placeholder="Exercise name" id="lex-name-${i}">
+      <input class="log-ex-num" type="text" placeholder="sets" id="lex-sets-${i}" style="width:42px;">
+      <span class="log-ex-sep">×</span>
+      <input class="log-ex-num" type="text" placeholder="reps" id="lex-reps-${i}" style="width:42px;">
+      <span class="log-ex-sep">@</span>
+      <input class="log-ex-num" type="text" placeholder="kg" id="lex-wt-${i}" style="width:42px;">
+      <button class="log-ex-remove" onclick="removeLogExRow(${i})">×</button>
+    </div>`;
+  }
+  list.innerHTML = html;
+}
+
+function addLogExRow() { logExCount++; renderLogExList(); }
+function removeLogExRow(i) {
+  if (logExCount <= 1) return;
+  // collect current values, remove row i, re-render
+  const vals = [];
+  for (let j = 0; j < logExCount; j++) {
+    if (j === i) continue;
+    vals.push({
+      name: document.getElementById(`lex-name-${j}`)?.value || '',
+      sets: document.getElementById(`lex-sets-${j}`)?.value || '',
+      reps: document.getElementById(`lex-reps-${j}`)?.value || '',
+      wt:   document.getElementById(`lex-wt-${j}`)?.value || '',
+    });
+  }
+  logExCount--;
+  renderLogExList();
+  vals.forEach((v,j) => {
+    document.getElementById(`lex-name-${j}`).value = v.name;
+    document.getElementById(`lex-sets-${j}`).value = v.sets;
+    document.getElementById(`lex-reps-${j}`).value = v.reps;
+    document.getElementById(`lex-wt-${j}`).value = v.wt;
+  });
+}
+
+function saveLog() {
+  const exercises = [];
+  for (let i = 0; i < logExCount; i++) {
+    const name = document.getElementById(`lex-name-${i}`)?.value?.trim();
+    if (!name) continue;
+    exercises.push({
+      name,
+      sets: document.getElementById(`lex-sets-${i}`)?.value || '',
+      reps: document.getElementById(`lex-reps-${i}`)?.value || '',
+      weight: document.getElementById(`lex-wt-${i}`)?.value || '',
+    });
+  }
+  const notes = document.getElementById('logNotes').value.trim();
+  if (!exercises.length && !notes) { alert('Add at least one exercise or note.'); return; }
+
+  const logs = getStoredLogs();
+  const entry = {
+    day: logActiveDay,
+    date: new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}),
+    ts: Date.now(),
+    exercises,
+    notes,
+  };
+  logs.unshift(entry);
+  localStorage.setItem('htLogs', JSON.stringify(logs));
+  logExCount = 1;
+  renderLogExList();
+  document.getElementById('logNotes').value = '';
+  switchLogTab('history');
+}
+
+function getStoredLogs() {
+  try { return JSON.parse(localStorage.getItem('htLogs') || '[]'); } catch { return []; }
+}
+
+function switchLogTab(tab) {
+  const isLog = tab === 'log';
+  document.getElementById('logFormPanel').style.display = isLog ? '' : 'none';
+  document.getElementById('logHistoryPanel').style.display = isLog ? 'none' : '';
+  document.getElementById('tabLog').classList.toggle('active', isLog);
+  document.getElementById('tabHistory').classList.toggle('active', !isLog);
+  if (!isLog) renderLogHistory();
+}
+
+function renderLogHistory() {
+  const logs = getStoredLogs();
+  const el = document.getElementById('logHistoryContent');
+  if (!logs.length) {
+    el.innerHTML = `<div class="log-empty">No workouts logged yet.<br>Tap <strong>Log</strong> to record your first session.</div>`;
+    return;
+  }
+  el.innerHTML = logs.map(l => {
+    const dayLabel = DAY_NAMES[DAY_IDS.indexOf(l.day)] || l.day;
+    const exLines = (l.exercises||[]).map(e => {
+      let line = `<strong>${e.name}</strong>`;
+      if (e.sets||e.reps||e.weight) line += ` — ${[e.sets&&e.sets+'s', e.reps&&e.reps+' reps', e.weight&&'@'+e.weight+'kg'].filter(Boolean).join(' · ')}`;
+      return line;
+    }).join('<br>');
+    return `<div class="log-history-entry">
+      <div class="log-history-day">${dayLabel}</div>
+      <div class="log-history-date">${l.date}</div>
+      ${exLines ? `<div class="log-history-ex">${exLines}</div>` : ''}
+      ${l.notes ? `<div class="log-history-notes">${l.notes}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function exportLog() {
+  const logs = getStoredLogs();
+  if (!logs.length) { alert('No data to export.'); return; }
+  let csv = 'Date,Day,Exercise,Sets,Reps,Weight (kg),Notes\n';
+  logs.forEach(l => {
+    if (l.exercises && l.exercises.length) {
+      l.exercises.forEach(e => {
+        csv += `"${l.date}","${l.day}","${e.name}","${e.sets}","${e.reps}","${e.weight}","${l.notes?.replace(/"/g,'""')||''}"\n`;
+      });
+    } else {
+      csv += `"${l.date}","${l.day}","","","","","${l.notes?.replace(/"/g,'""')||''}"\n`;
+    }
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hybrid-train-log-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function confirmClearLog() {
+  if (confirm('Delete ALL logged workouts? This cannot be undone.')) {
+    localStorage.removeItem('htLogs');
+    renderLogHistory();
+  }
+}
+
+// ── NOTES ──────────────────────────────────────────────
+function getSavedNote(dayId) {
+  try { return JSON.parse(localStorage.getItem('htNotes')||'{}')[dayId] || ''; } catch { return ''; }
+}
+
+function initNotesModal() {
+  const dayLabel = DAY_NAMES[DAY_IDS.indexOf(activeDay)] || activeDay;
+  document.getElementById('noteDayLabel').textContent = dayLabel;
+  document.getElementById('noteText').value = getSavedNote(activeDay);
+}
+
+function saveNote() {
+  const notes = JSON.parse(localStorage.getItem('htNotes')||'{}');
+  notes[activeDay] = document.getElementById('noteText').value.trim();
+  localStorage.setItem('htNotes', JSON.stringify(notes));
+  closeModal('notesModal');
+}
+
+// ── STANDALONE TIMER ───────────────────────────────────
+const ST_CIRCUMFERENCE = 439.8; // r=70
+let stInterval = null;
+let stTotal = 0;
+let stEndTime = 0;
+let stRunning = false;
+let stPresetSecs = 60;
+
+function initStandaloneTimer() {
+  stReset();
+}
+
+function stSetPreset(s) {
+  stPresetSecs = s;
+  stReset();
+  document.querySelectorAll('.st-preset').forEach(b => b.classList.remove('active-preset'));
+  event.target.classList.add('active-preset');
+  document.getElementById('stCustomInput').value = '';
+}
+
+function stSetCustom(val) {
+  const v = parseInt(val);
+  if (v > 0) {
+    stPresetSecs = v;
+    document.querySelectorAll('.st-preset').forEach(b => b.classList.remove('active-preset'));
+  }
+}
+
+function stToggle() {
+  if (stRunning) {
+    clearInterval(stInterval); stInterval = null; stRunning = false;
+    document.getElementById('stGoBtn').textContent = 'Resume';
+  } else {
+    if (!stInterval && stTotal === 0) {
+      // fresh start
+      stTotal = stPresetSecs;
+      stEndTime = Date.now() + stTotal * 1000;
+    } else if (!stInterval) {
+      // resume
+      stEndTime = Date.now() + Math.max(0, Math.ceil((stEndTime - Date.now()))) ;
+    } else {
+      stEndTime = Date.now() + stPresetSecs * 1000;
+      stTotal = stPresetSecs;
+    }
+    stRunning = true;
+    document.getElementById('stGoBtn').textContent = 'Pause';
+    stUpdateDisplay();
+    stInterval = setInterval(() => {
+      stUpdateDisplay();
+      if (Math.ceil((stEndTime - Date.now()) / 1000) <= 0) stFinish();
+    }, 250);
+  }
+}
+
+function stReset() {
+  clearInterval(stInterval); stInterval = null; stRunning = false; stTotal = 0; stEndTime = 0;
+  document.getElementById('stGoBtn').textContent = 'Start';
+  document.getElementById('stLabel').textContent = 'ready';
+  document.getElementById('stDisplay').textContent = formatStTime(stPresetSecs);
+  document.getElementById('stRing').style.strokeDashoffset = 0;
+}
+
+function stFinish() {
+  clearInterval(stInterval); stInterval = null; stRunning = false;
+  if ('vibrate' in navigator) navigator.vibrate([100,50,100]);
+  document.getElementById('stGoBtn').textContent = 'Start';
+  document.getElementById('stLabel').textContent = 'done!';
+  document.getElementById('stDisplay').textContent = '0s';
+  document.getElementById('stRing').style.strokeDashoffset = ST_CIRCUMFERENCE;
+}
+
+function stUpdateDisplay() {
+  const remaining = Math.max(0, Math.ceil((stEndTime - Date.now()) / 1000));
+  document.getElementById('stDisplay').textContent = formatStTime(remaining);
+  document.getElementById('stLabel').textContent = 'resting';
+  const pct = stTotal > 0 ? remaining / stTotal : 0;
+  document.getElementById('stRing').style.strokeDashoffset = ST_CIRCUMFERENCE * (1 - pct);
+}
+
+function formatStTime(s) {
+  const m = Math.floor(s/60), sec = s%60;
+  return m > 0 ? `${m}:${String(sec).padStart(2,'0')}` : `${s}s`;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && stInterval) stUpdateDisplay();
+});
+
+// ── PLAN EDITOR ────────────────────────────────────────
+// Session templates — the library of session types you can assign to any day
+const SESSION_TEMPLATES = {
+  pull: {
+    label:'Pull', type:'strength', duration:'60–75',
+    meta:'Back, biceps, rear delts',
+    tip:'<strong>Drive elbows down and back</strong> — not your hands. Biceps are a finisher.',
+    core: true,
+    exercises:[
+      {num:'01', name:'Pull Ups', alt:'or Lat Pulldown', sets:'4–5', reps:'4–6', rest:'2 min', focus:['Drive elbows down','Full stretch at top']},
+      {num:'02', name:'Chest Supported Row', alt:'or Barbell Row', sets:'4', reps:'6–8', rest:'90 s', focus:['Neutral spine','Scapular squeeze']},
+      {num:'03', name:'Seated Cable Row', alt:'or Machine Row', sets:'3', reps:'8–10', rest:'90 s', focus:['Control eccentric','Full range']},
+      {num:'04', name:'Face Pulls', alt:'or Rear Delt Flys', sets:'3', reps:'12–15', rest:'60 s', focus:['Elbows high','External rotation']},
+      {num:'05', name:'Shrugs', alt:'or Farmer Carries', sets:'3', reps:'12–20', rest:'60 s', focus:['Pause at top']},
+      {num:'06', name:'EZ Bar Curl', alt:'or Dumbbell Curl', sets:'3', reps:'8–12', rest:'60 s', focus:['Full stretch','Controlled tempo']},
+    ]
+  },
+  push: {
+    label:'Push', type:'strength', duration:'60–75',
+    meta:'Chest, shoulders, triceps',
+    tip:'<strong>Compounds first</strong> while CNS is fresh — 4–5×4–6 on the big lifts.',
+    core: true,
+    exercises:[
+      {num:'01', name:'Flat Bench Press', alt:'Primary upper body lift', sets:'4–5', reps:'4–6', rest:'2 min', focus:['Strong setup','Controlled descent','Chest leads']},
+      {num:'02', name:'Incline Bench Press', alt:'Upper chest', sets:'3–4', reps:'6–8', rest:'90 s', focus:['Low incline','Deep stretch']},
+      {num:'03', name:'Overhead Press', alt:'or Machine Shoulder Press', sets:'3–4', reps:'5–6', rest:'90 s', focus:['Core braced','No leg drive']},
+      {num:'04', name:'Chest Isolation', alt:'Pec deck or cable fly', sets:'3', reps:'12–15', rest:'60 s', focus:['Slow stretch','Squeeze at top']},
+      {num:'05', name:'Lateral Raises', alt:'Shoulder width', sets:'3', reps:'12–15', rest:'45–60 s', focus:['Controlled tempo','No swinging']},
+      {num:'06', name:'Triceps Compound', alt:'Overhead extension or dips', sets:'3', reps:'8–12', rest:'60 s', focus:['Full stretch','Strong lockout']},
+    ]
+  },
+  legs: {
+    label:'Legs', type:'strength', duration:'60–70',
+    meta:'Squat, hinge, unilateral',
+    tip:'<strong>Brace hard on every rep.</strong> Drive knees out during squats, don\'t rush the eccentric on RDLs.',
+    core: true,
+    exercises:[
+      {num:'01', name:'Back Squat', alt:'Primary quad strength', sets:'4–5', reps:'4–6', rest:'2 min', focus:['Brace hard','Full depth','Drive knees out']},
+      {num:'02', name:'Romanian Deadlift', alt:'Posterior chain', sets:'4', reps:'5–8', rest:'2 min', focus:['Hip hinge','Hamstring stretch','Neutral spine']},
+      {num:'03', name:'Bulgarian Split Squat', alt:'Unilateral', sets:'3', reps:'8–10 ea.', rest:'90 s', focus:['Front foot loaded','Upright torso']},
+      {num:'04', name:'Leg Curl Machine', alt:'Hamstring isolation', sets:'3', reps:'10–15', rest:'60–90 s', focus:['Full range','Strong squeeze']},
+      {num:'05', name:'Standing Calf Raises', alt:'', sets:'4', reps:'12–20', rest:'45–60 s', focus:['Full stretch at bottom','Pause at top']},
+    ]
+  },
+  upper: {
+    label:'Upper', type:'strength', duration:'60–70',
+    meta:'Full upper body — push + pull',
+    tip:'<strong>Alternate push and pull.</strong> Keeps density high with less fatigue per movement pattern.',
+    core: true,
+    exercises:[
+      {num:'01', name:'Bench Press', alt:'or Dumbbell Press', sets:'4', reps:'6–8', rest:'90 s', focus:['Controlled descent','Full range']},
+      {num:'02', name:'Pull Ups', alt:'or Lat Pulldown', sets:'4', reps:'6–8', rest:'90 s', focus:['Drive elbows down']},
+      {num:'03', name:'Overhead Press', alt:'Seated or standing', sets:'3', reps:'8–10', rest:'60 s', focus:['Core braced']},
+      {num:'04', name:'Dumbbell Row', alt:'Single arm', sets:'3', reps:'10–12 ea.', rest:'60 s', focus:['Long pull','Squeeze at top']},
+      {num:'05', name:'Lateral Raises', alt:'Light and controlled', sets:'3', reps:'15–20', rest:'45 s', focus:['No swinging']},
+      {num:'06', name:'Biceps + Triceps Superset', alt:'Any variation', sets:'3', reps:'10–12', rest:'60 s', focus:['Full range']},
+    ]
+  },
+  run5k: {
+    label:'5K Run', type:'cardio', duration:'25–40',
+    meta:'Easy to moderate pace',
+    tip:'<strong>Keep the pace conversational.</strong> This is a training run, not a race.',
+    sections:[
+      {title:'Session structure', exercises:[
+        {name:'Dynamic warm-up', detail:'5 min · Leg swings, high knees'},
+        {name:'5K run', detail:'Easy to moderate pace'},
+        {name:'Cool-down walk', detail:'3–5 min'},
+        {name:'Static stretch', detail:'5 min'},
+      ]},
+      {title:'Pace guide', exercises:[
+        {name:'Effort feel', detail:'5–6 / 10'},
+        {name:'Talk test', detail:'Short sentences OK'},
+      ]},
+    ]
+  },
+  bike: {
+    label:'Bike', type:'cardio', duration:'45–60',
+    meta:'Zone 2 · Moderate effort',
+    tip:'<strong>Stay in Zone 2</strong> — you should be able to hold a conversation. This is aerobic base work.',
+    sections:[
+      {title:'Session structure', exercises:[
+        {name:'Easy spin warm-up', detail:'10 min · Z1'},
+        {name:'Steady ride', detail:'30–40 min · Z2'},
+        {name:'Cool-down spin', detail:'5 min easy'},
+      ]},
+      {title:'Zone 2 guide', exercises:[
+        {name:'HR target', detail:'60–70% max HR'},
+        {name:'Talk test', detail:'Full sentences'},
+        {name:'Effort feel', detail:'4–5 / 10'},
+      ]},
+    ]
+  },
+  hiit: {
+    label:'HIIT', type:'cardio', duration:'20–30',
+    meta:'High intensity intervals',
+    tip:'<strong>Go hard on the work intervals.</strong> Full recovery between sets — quality over quantity.',
+    sections:[
+      {title:'Session structure', exercises:[
+        {name:'Warm-up', detail:'5 min easy'},
+        {name:'Work intervals', detail:'20–30 s all-out · 6–10 rounds'},
+        {name:'Rest intervals', detail:'90–120 s full recovery'},
+        {name:'Cool-down', detail:'5 min easy'},
+      ]},
+    ]
+  },
+  rest: {
+    label:'Rest', type:'rest', duration:'—',
+    meta:'Full recovery day',
+    tip:'<strong>Rest days are where you grow.</strong> Sleep, eat, hydrate — that\'s the work.',
+    rest: true,
+    restCards:[
+      {icon:'😴', title:'Sleep', desc:'Prioritise 7–9 hrs for recovery'},
+      {icon:'🚶', title:'Light walk', desc:'10–20 min easy movement only'},
+      {icon:'🧘', title:'Stretching', desc:'Hips, thoracic, calves — nothing intense'},
+    ]
+  },
+  custom: {
+    label:'Custom', type:'strength', duration:'45–60',
+    meta:'Your own session',
+    tip:'Build your own session below.',
+    core: false,
+    exercises:[
+      {num:'01', name:'Exercise 1', alt:'', sets:'3', reps:'8–12', rest:'60 s', focus:[]},
+    ]
+  }
+};
+
+// planOverrides: { dayId: { templateKey, title, exercises (deep copy) } }
+// Loaded from localStorage on init, saved on every change
+let planOverrides = {};
+
+function loadPlanOverrides() {
+  try { planOverrides = JSON.parse(localStorage.getItem('htPlan') || '{}'); } catch { planOverrides = {}; }
+}
+
+function savePlanOverrides() {
+  localStorage.setItem('htPlan', JSON.stringify(planOverrides));
+}
+
+// Get the effective day data (override or default)
+function getEffectiveDayData(dayId) {
+  const override = planOverrides[dayId];
+  if (!override) return days.find(d => d.id === dayId);
+  const tmpl = SESSION_TEMPLATES[override.templateKey];
+  if (!tmpl) return days.find(d => d.id === dayId);
+  // Deep merge: use template as base, apply override exercises
+  return {
+    ...tmpl,
+    id: dayId,
+    name: days.find(d=>d.id===dayId)?.name || dayId,
+    label: override.label || tmpl.label,
+    title: override.title || [tmpl.label, tmpl.meta],
+    exercises: override.exercises ? JSON.parse(JSON.stringify(override.exercises)) : (tmpl.exercises ? JSON.parse(JSON.stringify(tmpl.exercises)) : undefined),
+    sections: tmpl.sections ? JSON.parse(JSON.stringify(tmpl.sections)) : undefined,
+  };
+}
+
+// Editor state
+let editorDayId = null;
+let editorTemplateKey = null;
+let editorExercises = []; // working copy
+
+function initEditPlanModal() {
+  document.getElementById('editPlanTitle').textContent = 'Edit Plan';
+  renderPlanDayList();
+}
+
+function renderPlanDayList() {
+  document.getElementById('editPlanTitle').textContent = 'Edit Plan';
+  const scroll = document.getElementById('editPlanScroll');
+  scroll.innerHTML = `<div class="plan-day-list">${days.map(d => {
+    const eff = getEffectiveDisplay(d.id);
+    return `<div class="plan-day-row" onclick="openDayEditor('${d.id}')">
+      <span class="plan-day-name">${d.name}</span>
+      <div style="flex:1;">
+        <div class="plan-day-label">${eff.label}</div>
+        <div class="plan-day-meta">${eff.meta}</div>
+      </div>
+      <span class="plan-day-arrow">›</span>
+    </div>`;
+  }).join('')}</div>
+  <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+    <p style="font-size:0.78rem;color:var(--muted);line-height:1.6;margin-bottom:12px;">Changes are saved to this device. Assign any session type to any day, then edit the exercises to fit your equipment and goals.</p>
+  </div>`;
+}
+
+function getEffectiveDisplay(dayId) {
+  const override = planOverrides[dayId];
+  if (override) {
+    const tmpl = SESSION_TEMPLATES[override.templateKey];
+    return { label: override.label || (tmpl ? tmpl.label : 'Custom'), meta: tmpl ? tmpl.meta : 'Custom session' };
+  }
+  const d = days.find(x => x.id === dayId);
+  if (d.monData) return { label: 'Bike / Pull toggle', meta: 'Two-mode day' };
+  if (d.satData) return { label: 'Bike / Run / Rest', meta: 'Three-mode day' };
+  if (d.rest) return { label: 'Rest', meta: 'Full recovery' };
+  return { label: d.label, meta: d.meta };
+}
+
+function openDayEditor(dayId) {
+  editorDayId = dayId;
+  const override = planOverrides[dayId];
+  editorTemplateKey = override ? override.templateKey : detectCurrentTemplate(dayId);
+  editorExercises = getEditorExercises(dayId);
+  renderDayEditor();
+}
+
+function detectCurrentTemplate(dayId) {
+  const d = days.find(x => x.id === dayId);
+  if (d.rest) return 'rest';
+  if (d.monData || d.satData) return null; // toggle days — user picks
+  // match by label
+  const label = d.label.toLowerCase();
+  if (label === 'pull') return 'pull';
+  if (label === 'push') return 'push';
+  if (label === 'legs') return 'legs';
+  if (label === '5k') return 'run5k';
+  if (label === 'bike') return 'bike';
+  return 'custom';
+}
+
+function getEditorExercises(dayId) {
+  const override = planOverrides[dayId];
+  if (override && override.exercises) return JSON.parse(JSON.stringify(override.exercises));
+  const tmpl = override ? SESSION_TEMPLATES[override.templateKey] : null;
+  if (tmpl && tmpl.exercises) return JSON.parse(JSON.stringify(tmpl.exercises));
+  const d = days.find(x => x.id === dayId);
+  if (d.exercises) return JSON.parse(JSON.stringify(d.exercises));
+  if (editorTemplateKey && SESSION_TEMPLATES[editorTemplateKey]?.exercises) {
+    return JSON.parse(JSON.stringify(SESSION_TEMPLATES[editorTemplateKey].exercises));
+  }
+  return [];
+}
+
+function renderDayEditor() {
+  const d = days.find(x => x.id === editorDayId);
+  document.getElementById('editPlanTitle').textContent = d.name;
+  const isRestTemplate = editorTemplateKey === 'rest';
+  const isCardioTemplate = editorTemplateKey && ['run5k','bike','hiit'].includes(editorTemplateKey);
+
+  const tmplGrid = Object.entries(SESSION_TEMPLATES).map(([key, tmpl]) => {
+    const isSelected = editorTemplateKey === key;
+    const cls = isSelected ? (tmpl.type==='cardio'?'selected cardio-sel':tmpl.type==='rest'?'selected rest-sel':'selected') : '';
+    return `<button class="session-type-btn ${cls}" onclick="selectTemplate('${key}')">
+      <span class="stype-name">${tmpl.label}</span>
+      <span class="stype-desc">${tmpl.meta}</span>
+    </button>`;
+  }).join('');
+
+  let exercisesSection = '';
+  if (!isRestTemplate && !isCardioTemplate) {
+    exercisesSection = `
+      <div class="editor-section-title">Exercises</div>
+      <div class="editor-ex-list" id="editorExList">${renderEditorExerciseList()}</div>
+      <button class="btn-add-editor-ex" onclick="addEditorExercise()">+ Add exercise</button>`;
+  } else if (isCardioTemplate) {
+    const tmpl = SESSION_TEMPLATES[editorTemplateKey];
+    exercisesSection = `
+      <div class="editor-section-title">Structure</div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;">
+        ${(tmpl.sections||[]).flatMap(s=>s.exercises).map(e=>`
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+            <span style="font-size:0.85rem;color:var(--text);">${e.name}</span>
+            <span style="font-size:0.82rem;color:var(--muted);">${e.detail}</span>
+          </div>`).join('')}
+        <p style="font-size:0.75rem;color:var(--muted);margin-top:10px;line-height:1.5;">Cardio structure editing coming soon. For now, switch to Custom to build a strength session on this day.</p>
+      </div>`;
+  }
+
+  document.getElementById('editPlanScroll').innerHTML = `
+    <button class="editor-back-btn" onclick="renderPlanDayList()">‹ Back to plan</button>
+    <div class="editor-section-title">Session type</div>
+    <div class="session-type-grid">${tmplGrid}</div>
+    ${exercisesSection}
+    <button class="btn-primary" onclick="saveDayEdits()">Save ${d.name}</button>
+  `;
+}
+
+function renderEditorExerciseList() {
+  if (!editorExercises.length) return '<p style="color:var(--muted);font-size:0.82rem;padding:10px 0;">No exercises yet — add one below.</p>';
+  return editorExercises.map((e, i) => `
+    <div class="editor-ex-card">
+      <div class="editor-ex-top">
+        <span class="editor-ex-num">${String(i+1).padStart(2,'0')}</span>
+        <input class="editor-ex-name-input" type="text" value="${e.name}" placeholder="Exercise name"
+          oninput="editorExercises[${i}].name=this.value">
+        <div class="editor-ex-actions">
+          ${i > 0 ? `<button class="editor-ex-btn" onclick="moveEditorEx(${i},-1)" title="Move up">↑</button>` : ''}
+          ${i < editorExercises.length-1 ? `<button class="editor-ex-btn" onclick="moveEditorEx(${i},1)" title="Move down">↓</button>` : ''}
+          <button class="editor-ex-btn del" onclick="deleteEditorEx(${i})" title="Remove">✕</button>
+        </div>
+      </div>
+      <div class="editor-ex-stats">
+        <div class="editor-stat-group">
+          <span class="editor-stat-lbl">Sets</span>
+          <input class="editor-stat-input" type="text" value="${e.sets||''}" placeholder="3"
+            oninput="editorExercises[${i}].sets=this.value">
+        </div>
+        <div class="editor-stat-group">
+          <span class="editor-stat-lbl">Reps</span>
+          <input class="editor-stat-input" type="text" value="${e.reps||''}" placeholder="8–12"
+            oninput="editorExercises[${i}].reps=this.value">
+        </div>
+        <div class="editor-stat-group">
+          <span class="editor-stat-lbl">Rest</span>
+          <input class="editor-stat-input" type="text" value="${e.rest||''}" placeholder="60 s"
+            oninput="editorExercises[${i}].rest=this.value">
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function selectTemplate(key) {
+  editorTemplateKey = key;
+  const tmpl = SESSION_TEMPLATES[key];
+  // Load template default exercises into editorExercises
+  if (tmpl.exercises) editorExercises = JSON.parse(JSON.stringify(tmpl.exercises));
+  else editorExercises = [];
+  renderDayEditor();
+}
+
+function moveEditorEx(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= editorExercises.length) return;
+  [editorExercises[i], editorExercises[j]] = [editorExercises[j], editorExercises[i]];
+  document.getElementById('editorExList').innerHTML = renderEditorExerciseList();
+}
+
+function deleteEditorEx(i) {
+  editorExercises.splice(i, 1);
+  document.getElementById('editorExList').innerHTML = renderEditorExerciseList();
+}
+
+function addEditorExercise() {
+  const n = editorExercises.length + 1;
+  editorExercises.push({ num: String(n).padStart(2,'0'), name:'', alt:'', sets:'3', reps:'8–12', rest:'60 s', focus:[] });
+  document.getElementById('editorExList').innerHTML = renderEditorExerciseList();
+}
+
+function saveDayEdits() {
+  if (!editorTemplateKey) { alert('Pick a session type first.'); return; }
+  const tmpl = SESSION_TEMPLATES[editorTemplateKey];
+  // Renumber exercises
+  const exes = editorExercises.map((e, i) => ({ ...e, num: String(i+1).padStart(2,'0') }));
+  planOverrides[editorDayId] = {
+    templateKey: editorTemplateKey,
+    label: tmpl.label,
+    title: [tmpl.label, tmpl.meta],
+    exercises: exes.length ? exes : undefined,
+  };
+  savePlanOverrides();
+  // Apply to the live days array for immediate render
+  applyOverridesToDays();
+  renderAll();
+  renderPlanDayList();
+}
+
+function applyOverridesToDays() {
+  days.forEach(d => {
+    const override = planOverrides[d.id];
+    if (!override) return;
+    const tmpl = SESSION_TEMPLATES[override.templateKey];
+    if (!tmpl) return;
+    // Replace day fields with override
+    d.type = tmpl.type;
+    d.label = override.label || tmpl.label;
+    d.title = override.title || [tmpl.label, tmpl.meta];
+    d.duration = tmpl.duration;
+    d.meta = tmpl.meta;
+    d.tip = tmpl.tip;
+    d.core = tmpl.core || false;
+    d.rest = tmpl.rest || false;
+    d.restCards = tmpl.restCards;
+    d.exercises = override.exercises ? JSON.parse(JSON.stringify(override.exercises)) : (tmpl.exercises ? JSON.parse(JSON.stringify(tmpl.exercises)) : undefined);
+    d.sections = tmpl.sections ? JSON.parse(JSON.stringify(tmpl.sections)) : undefined;
+    // Remove toggle data when overridden
+    delete d.monData;
+    delete d.satData;
+    delete d.optional;
+  });
+}
+
+// ── NAVIGATION ─────────────────────────────────────────
+function autoToday() {
+  const map = ['sun','mon','tue','wed','thu','fri','sat'];
+  const todayId = map[new Date().getDay()];
+  if (days.find(d => d.id === todayId)) activeDay = todayId;
+}
+
+function setDay(id) { activeDay = id; cancelTimer(); renderAll(); }
+function setMonMode(m) { monMode = m; renderAll(); }
+function setSatMode(m) { satMode = m; renderAll(); }
+function renderAll() { renderNav(); renderMain(); }
+
+window.setDay = setDay;
+window.setMonMode = setMonMode;
+window.setSatMode = setSatMode;
+window.toggleSet = toggleSet;
+window.cancelTimer = cancelTimer;
+window.skipTimer = skipTimer;
+window.toggleMenu = toggleMenu;
+window.closeMenu = closeMenu;
+window.openModal = openModal;
+window.closeModal = closeModal;
+window.backdropClose = backdropClose;
+window.switchLogTab = switchLogTab;
+window.setLogDay = setLogDay;
+window.addLogExRow = addLogExRow;
+window.removeLogExRow = removeLogExRow;
+window.saveLog = saveLog;
+window.exportLog = exportLog;
+window.confirmClearLog = confirmClearLog;
+window.saveNote = saveNote;
+window.stSetPreset = stSetPreset;
+window.stSetCustom = stSetCustom;
+window.stToggle = stToggle;
+window.stReset = stReset;
+window.initEditPlanModal = initEditPlanModal;
+window.renderPlanDayList = renderPlanDayList;
+window.openDayEditor = openDayEditor;
+window.selectTemplate = selectTemplate;
+window.addEditorExercise = addEditorExercise;
+window.deleteEditorEx = deleteEditorEx;
+window.moveEditorEx = moveEditorEx;
+window.saveDayEdits = saveDayEdits;
+
+loadPlanOverrides();
+applyOverridesToDays();
+autoToday();
+renderAll();
+</script>
+</body>
+</html>
